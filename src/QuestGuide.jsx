@@ -284,4 +284,20 @@ export function GuideModal({ tab, onTab, onClose, state, visited, claimed = [], 
           <h2 style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 22, color: "var(--forest-900)", margin: 0 }}>Grove guide</h2>
           <button onClick={onClose} aria-label="Close" style={{
             border: "none", background: "var(--parchment-100)", borderRadius: "50%", width: 32, height: 32, cursor: "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center", color: "var(--fo
+            display: "flex", alignItems: "center", justifyContent: "center", color: "var(--forest-900)",
+          }}><X size={16} /></button>
+        </div>
+        <div style={{ display: "flex", gap: 4, background: "var(--parchment-100)", borderRadius: 12, padding: 4, marginBottom: 16 }}>
+          {tabBtn("quests", "Quest Log", ScrollText)}
+          {tabBtn("tour", "Watch the tour", Play)}
+        </div>
+        {tab === "tour" ? <TourPane /> : <QuestPane quests={quests} claimed={claimed} reward={reward} onClaim={onClaim} />}
+      </div>
+    </div>
+  );
+}
+
+export function guideProgress(state, visited, claimed = []) {
+  const q = buildQuests(state, visited);
+  return { done: q.filter(x => x.done).length, total: q.length, claimable: q.filter(x => x.done && !claimed.includes(x.id)).length };
+}
