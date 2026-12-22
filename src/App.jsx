@@ -390,11 +390,24 @@ const LIFETIME_OFFER_MS = 60 * 1000;
 /* -------------------------------------------------------------------------
    Small shared UI
 ------------------------------------------------------------------------- */
+// True on phones, so screens can use tighter spacing and be quicker to scroll.
+function useIsPhone() {
+  const get = () => typeof window !== "undefined" && window.innerWidth <= 520;
+  const [phone, setPhone] = useState(get);
+  useEffect(() => {
+    const on = () => setPhone(get());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return phone;
+}
+
 function TopBar({ title, right, onBack }) {
+  const phone = useIsPhone();
   return (
     <div style={{
       display: "flex", alignItems: "center", justifyContent: "space-between",
-      padding: "18px 20px 12px", gap: 10,
+      padding: phone ? "10px 14px 6px" : "18px 20px 12px", gap: 10,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
         {onBack && (
@@ -405,7 +418,7 @@ function TopBar({ title, right, onBack }) {
           }}><ArrowLeft size={16} color="var(--forest-900)" /></button>
         )}
         <h1 style={{
-          fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 26,
+          fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: phone ? 22 : 26,
           color: "var(--forest-900)", margin: 0, letterSpacing: "-0.01em",
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         }}>{title}</h1>
@@ -498,14 +511,15 @@ function ProBadge() {
 }
 
 function SectionLabel({ label, icon, sub }) {
+  const phone = useIsPhone();
   return (
-    <div style={{ padding: "22px 20px 12px" }}>
+    <div style={{ padding: phone ? "12px 14px 6px" : "22px 20px 12px" }}>
       <div style={{
         display: "flex", alignItems: "center", gap: 6, color: "var(--moss-600)",
         fontFamily: "'Manrope', sans-serif", fontWeight: 800, fontSize: 13,
         textTransform: "uppercase", letterSpacing: "0.05em",
       }}>{icon}{label}</div>
-      {sub && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, lineHeight: 1.4, color: "var(--bark-700)", marginTop: 4 }}>{sub}</div>}
+      {sub && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: phone ? 12 : 13, lineHeight: 1.35, color: "var(--bark-700)", marginTop: 3 }}>{sub}</div>}
     </div>
   );
 }
@@ -993,10 +1007,10 @@ function TheGrove({ state, actions }) {
         onPointerUp={endDrag}
         onPointerLeave={endDrag}
         style={{
-          margin: "0 20px", height: 760, borderRadius: 24, position: "relative",
+          margin: "0 20px", height: (typeof window !== "undefined" && window.innerWidth <= 520) ? 480 : 760, borderRadius: 24, position: "relative",
           overflow: "hidden", boxShadow: "var(--shadow-soft)",
           background: `linear-gradient(180deg, ${env.sky[0]} 0%, ${env.sky[1]} 55%, #d9cf9e 100%)`,
-          touchAction: "none",
+          touchAction: "pan-y",
         }}
       >
         {/* sun, dimmed by fog — hidden in the underwater cave */}
@@ -4105,6 +4119,20 @@ export default function GroveApp() {
   const closeLegal = () => { try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {} setHash(""); };
   return (
     <>
+      <style>{`
+        /* things you drag in the grove must not scroll the page; everything else can */
+        [style*="cursor: grab"] { touch-action: none !important; }
+        @media (max-width: 520px) {
+          [style*="padding: 0px 20px;"] { padding-left: 14px !important; padding-right: 14px !important; }
+          [style*="padding: 0px 20px 4px"], [style*="padding: 0px 20px 6px"] { padding-left: 14px !important; padding-right: 14px !important; }
+          [style*="margin: 0px 20px"] { margin-left: 14px !important; margin-right: 14px !important; }
+          [style*="padding: 14px 16px;"] { padding: 10px 12px !important; }
+          [style*="padding: 13px 16px;"] { padding: 10px 14px !important; }
+          [style*="padding: 12px 14px;"] { padding: 9px 12px !important; }
+          [style*="padding: 16px 16px 6px;"] { padding: 12px 12px 4px !important; }
+          [style*="padding: 18px 20px 0px;"], [style*="padding: 18px 20px 0;"] { padding-top: 12px !important; }
+        }
+      `}</style>
       <div style={{ display: legalKind ? "none" : "block" }}><GroveAppMain /></div>
       {legalKind && <LegalPage kind={legalKind} onBack={closeLegal} />}
     </>
