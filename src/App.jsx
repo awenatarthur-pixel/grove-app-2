@@ -640,7 +640,7 @@ function HabitTracker({ state, actions }) {
             <Crown size={18} color="var(--gold-500)" />
             <div>
               <div style={{ fontFamily: "'Manrope', sans-serif", fontWeight: 700, fontSize: 14 }}>Go unlimited with Pro</div>
-              <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, opacity: 0.85 }}>{state.authUser ? (IS_STORE_APP ? "Coming soon to the App Store" : `${PRO_PRICE}/month · cancel anytime`) : "Create a free account to see plans"}</div>
+              <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, opacity: 0.85 }}>{IS_STORE_APP ? "Coming soon to the App Store" : (state.authUser ? `${PRO_PRICE}/month · cancel anytime` : "Create a free account to see plans")}</div>
             </div>
           </div>
           <ChevronRight size={18} />
@@ -1869,7 +1869,7 @@ function TheGrove({ state, actions }) {
         <Modal ref={resetModalRef} onClose={actions.closeResetConfirm}>
           <h3 style={modalTitleStyle}>Reset the grove?</h3>
           <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: "var(--forest-900)", lineHeight: 1.5 }}>
-            This puts every habit, purchase, environment, planner entry, and shared update back to the starting demo state. This can't be undone.
+            This puts every habit, purchase, environment, planner entry, and shared update back to the starting state. This can't be undone.
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
             <button onClick={() => resetModalRef.current?.requestClose()} style={{ ...primaryBtnStyle, background: "var(--parchment-100)", color: "var(--bark-700)" }}>Cancel</button>
@@ -1941,7 +1941,7 @@ function TheGrove({ state, actions }) {
           />
           <button onClick={actions.submitFeedback} style={primaryBtnStyle}>Submit</button>
           <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, color: "var(--bark-700)", textAlign: "center", marginTop: 8 }}>
-            Demo only — submissions are stored locally on this screen, not sent anywhere.
+            Saved on this device. Want us to see it? <a href={"mailto:" + SUPPORT_EMAIL + "?subject=" + encodeURIComponent("Grove " + (state.feedbackType === "idea" ? "idea" : "bug report")) + "&body=" + encodeURIComponent(state.feedbackDraft || "")} style={{ color: "var(--moss-600)", fontWeight: 700 }}>Email it to us</a>.
           </p>
           {state.feedbackSubmitted.length > 0 && (
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8, maxHeight: 160, overflowY: "auto" }}>
@@ -2998,7 +2998,7 @@ function ReminderCard() {
   const [note, setNote] = useState("");
   useEffect(() => {
     try { window.localStorage.setItem("grove_reminder_on", on ? "1" : "0"); window.localStorage.setItem("grove_reminder_time", time); } catch (e) {}
-    const LN = IS_STORE_APP && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    const LN = IS_STORE_APP && window.Capacitor && (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("LocalNotifications") : (window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications));
     if (!LN) return;
     (async () => {
       try {
@@ -3555,7 +3555,7 @@ function GroveAppMain() {
 
   const actions = {
     // Pricing is only shown to people who already have an account; everyone else is asked to sign up first.
-    openPaywall: () => { if (!auth.user) setSignupGate("pricing"); else if (IS_STORE_APP) setPage("plans"); else setShowPaywall(true); },
+    openPaywall: () => { if (IS_STORE_APP) setPage("plans"); else if (!auth.user) setSignupGate("pricing"); else setShowPaywall(true); },
     openGuide: (tab) => setGuideTab(tab || "quests"),
     goToSignIn: () => setPage("plans"),
     claimQuest: (id) => {
@@ -3842,7 +3842,7 @@ function GroveAppMain() {
       setShinyUnlocked(list => [...list, shopId]);
     },
     toggleRainbow: (shopId) => {
-      if (!(CREATOR_MODE_ENABLED && creatorMode) && !(auth.user && auth.profile && auth.profile.pro)) { if (!auth.user) setSignupGate("pricing"); else if (IS_STORE_APP) setPage("plans"); else setShowPaywall(true); return; }
+      if (!(CREATOR_MODE_ENABLED && creatorMode) && !(auth.user && auth.profile && auth.profile.pro)) { if (IS_STORE_APP) setPage("plans"); else if (!auth.user) setSignupGate("pricing"); else setShowPaywall(true); return; }
       setRainbowOn(list => list.includes(shopId) ? list.filter(id => id !== shopId) : [...list, shopId]);
     },
     toggleShinyVisible: (shopId) => {
@@ -4123,6 +4123,8 @@ export default function GroveApp() {
         /* things you drag in the grove must not scroll the page; everything else can */
         [style*="cursor: grab"] { touch-action: none !important; }
         @media (max-width: 520px) {
+          /* iPhone Safari zooms the whole page when you tap a text box smaller than 16px, and doesn't zoom back */
+          input, textarea, select { font-size: 16px !important; }
           [style*="padding: 0px 20px;"] { padding-left: 14px !important; padding-right: 14px !important; }
           [style*="padding: 0px 20px 4px"], [style*="padding: 0px 20px 6px"] { padding-left: 14px !important; padding-right: 14px !important; }
           [style*="margin: 0px 20px"] { margin-left: 14px !important; margin-right: 14px !important; }
