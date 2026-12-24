@@ -1,0 +1,8 @@
+{
+  "appId": "app.grovehabits.grove",
+  "appName": "Grove",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
