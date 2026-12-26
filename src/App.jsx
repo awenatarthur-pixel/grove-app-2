@@ -1781,7 +1781,7 @@ function TheGrove({ state, actions }) {
               <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, color: "var(--bark-700)" }}>
                 {state.placedItems.some(it => it.type === "frienddragon")
                   ? "Out in the grove — one dragon at a time"
-                  : state.flowers > 0 ? `${state.flowers} earned from invites, ready to place` : "Invite a friend to earn one"}
+                  : state.flowers > 0 ? `${state.flowers} ready to place` : "A rare companion for your grove"}
               </div>
             </div>
             {state.placedItems.some(it => it.type === "frienddragon") ? (
@@ -2348,7 +2348,7 @@ function StatsPage({ state, actions }) {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 20px" }}>
-        <SectionLabel label={FRIENDS_ENABLED ? "Leaderboard" : "Invite friends"} icon={FRIENDS_ENABLED ? <Trophy size={14} /> : <UserPlus size={14} />} />
+        {FRIENDS_ENABLED ? <SectionLabel label="Leaderboard" icon={<Trophy size={14} />} /> : <span />}
         {FRIENDS_ENABLED && <button onClick={() => actions.setLeaderboardHidden(!state.leaderboardHidden)} style={{
           display: "flex", alignItems: "center", gap: 5, border: "none", background: "none", cursor: "pointer",
           fontFamily: "'Manrope', sans-serif", fontWeight: 700, fontSize: 11, color: "var(--bark-700)", marginBottom: 6,
@@ -2379,33 +2379,6 @@ function StatsPage({ state, actions }) {
             }}><Heart size={12} /> {f.kudos}</button>
           </div>
         ))}
-
-        <button onClick={invite} style={{
-          display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-          padding: "13px 16px", borderRadius: 16, border: "1.5px dashed var(--moss-400)",
-          background: "transparent", color: "var(--moss-600)", cursor: "pointer",
-          fontFamily: "'Manrope', sans-serif", fontWeight: 700, fontSize: 14,
-        }}><UserPlus size={15} /> {state.authUser ? "Copy your invite link" : "Invite a friend"}</button>
-
-        {linkCopied && (
-          <div style={{
-            display: "flex", alignItems: "center", gap: 8, background: "rgba(233,196,106,0.2)",
-            borderRadius: 14, padding: "10px 14px", fontFamily: "'Manrope', sans-serif", fontSize: 12,
-            color: "var(--bark-900)", fontWeight: 600,
-          }}>
-            🔗 Link copied! Send it to a friend — you'll earn a Friendly Dragon the moment they sign up.
-          </div>
-        )}
-
-        {inviteSent && (
-          <div style={{
-            display: "flex", alignItems: "center", gap: 8, background: "rgba(233,196,106,0.2)",
-            borderRadius: 14, padding: "10px 14px", fontFamily: "'Manrope', sans-serif", fontSize: 12,
-            color: "var(--bark-900)", fontWeight: 600,
-          }}>
-            Sign in on the Plans page to get your invite link and earn a friendly dragon.
-          </div>
-        )}
 
         {state.flowers > 0 && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: "var(--bark-700)", padding: "4px 2px" }}>
@@ -2990,6 +2963,59 @@ function AccountLegalCard({ authUser, hasStripeCustomer }) {
 }
 
 // Asks for an email sign-up BEFORE any pricing is shown, and once after someone's first couple of habits.
+// Shared by the reminder switch and the first-habits pop-up.
+function getLocalNotif() {
+  return IS_STORE_APP && window.Capacitor && (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("LocalNotifications") : (window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications));
+}
+async function scheduleDailyReminder(time) {
+  const LN = getLocalNotif();
+  if (!LN) return "unavailable";
+  const perm = await LN.requestPermissions();
+  if (perm.display !== "granted") return "denied";
+  const [h, m] = time.split(":").map(Number);
+  await LN.cancel({ notifications: [{ id: 1001 }] });
+  await LN.schedule({ notifications: [{ id: 1001, title: "Grove 🌱", body: "Time to tick off today's habits and keep your grove growing.", schedule: { on: { hour: h || 0, minute: m || 0 }, allowWhileIdle: true } }] });
+  return "ok";
+}
+
+// Pop-up shown once, after the second habit is added (iPhone app only).
+function ReminderPrompt({ onClose }) {
+  const [time, setTime] = useState("19:00");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const f = "'Manrope', sans-serif";
+  const turnOn = async () => {
+    setBusy(true); setNote("");
+    try {
+      const r = await scheduleDailyReminder(time);
+      if (r === "ok") {
+        try { window.localStorage.setItem("grove_reminder_on", "1"); window.localStorage.setItem("grove_reminder_time", time); } catch (e) {}
+        window.dispatchEvent(new Event("grove-reminder-changed"));
+        onClose();
+        return;
+      }
+      setNote(r === "denied" ? "Notifications are off for Grove. You can turn them on in your phone's Settings." : "Reminders aren't available right now.");
+    } catch (e) { setNote("Couldn't set the reminder. You can try again from the Habits screen."); }
+    setBusy(false);
+  };
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Daily reminder" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(14,38,24,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ width: "100%", maxWidth: 340, background: "var(--parchment-50)", borderRadius: 20, padding: "22px 20px", boxShadow: "0 12px 40px rgba(0,0,0,0.3)", fontFamily: f, textAlign: "center" }}>
+        <div style={{ fontSize: 34, marginBottom: 6 }}>🔔</div>
+        <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 20, color: "var(--forest-900)", marginBottom: 6 }}>Want a daily nudge?</div>
+        <div style={{ fontSize: 14, lineHeight: 1.45, color: "var(--bark-700)", marginBottom: 14 }}>Grove can remind you once a day to tick off your habits. You can change or turn it off any time.</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 13, color: "var(--bark-900)", marginBottom: 14 }}>
+          Remind me at
+          <input type="time" value={time} onChange={e => setTime(e.target.value || "19:00")} style={{ border: "1.5px solid var(--parchment-100)", borderRadius: 8, padding: "6px 8px", fontFamily: "inherit", fontSize: 16 }} />
+        </div>
+        {note && <div style={{ fontSize: 12.5, color: "var(--blush-500)", marginBottom: 10 }}>{note}</div>}
+        <button onClick={turnOn} disabled={busy} style={{ width: "100%", border: "none", cursor: "pointer", borderRadius: 12, padding: "13px 16px", background: "var(--forest-900)", color: "var(--gold-500)", fontFamily: f, fontWeight: 800, fontSize: 15, opacity: busy ? 0.6 : 1 }}>{busy ? "One moment…" : "Turn on reminders"}</button>
+        <button onClick={onClose} style={{ marginTop: 10, border: "none", background: "none", cursor: "pointer", color: "var(--bark-700)", fontFamily: f, fontWeight: 700, fontSize: 13 }}>Not now</button>
+      </div>
+    </div>
+  );
+}
+
 // Daily habit reminder. Works in the iPhone/Android app (local notifications); on the website we say so honestly.
 function ReminderCard() {
   const read = (k, d) => { try { const v = window.localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
@@ -2997,17 +3023,19 @@ function ReminderCard() {
   const [time, setTime] = useState(() => read("grove_reminder_time", "19:00"));
   const [note, setNote] = useState("");
   useEffect(() => {
+    const sync = () => { setOn(read("grove_reminder_on", "0") === "1"); setTime(read("grove_reminder_time", "19:00")); };
+    window.addEventListener("grove-reminder-changed", sync);
+    return () => window.removeEventListener("grove-reminder-changed", sync);
+  }, []);
+  useEffect(() => {
     try { window.localStorage.setItem("grove_reminder_on", on ? "1" : "0"); window.localStorage.setItem("grove_reminder_time", time); } catch (e) {}
-    const LN = IS_STORE_APP && window.Capacitor && (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("LocalNotifications") : (window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications));
+    const LN = getLocalNotif();
     if (!LN) return;
     (async () => {
       try {
-        await LN.cancel({ notifications: [{ id: 1001 }] });
-        if (!on) { setNote(""); return; }
-        const perm = await LN.requestPermissions();
-        if (perm.display !== "granted") { setNote("Turn on notifications for Grove in your phone's Settings to get reminders."); setOn(false); return; }
-        const [h, m] = time.split(":").map(Number);
-        await LN.schedule({ notifications: [{ id: 1001, title: "Grove 🌱", body: "Time to tick off today's habits and keep your grove growing.", schedule: { on: { hour: h || 0, minute: m || 0 }, allowWhileIdle: true } }] });
+        if (!on) { await LN.cancel({ notifications: [{ id: 1001 }] }); setNote(""); return; }
+        const r = await scheduleDailyReminder(time);
+        if (r === "denied") { setNote("Turn on notifications for Grove in your phone's Settings to get reminders."); setOn(false); return; }
         setNote("");
       } catch (e) { setNote("Couldn't set the reminder. Please try again."); }
     })();
@@ -3251,6 +3279,7 @@ function GroveAppMain() {
     supabase.from("marketing_consent").upsert({ user_id: auth.user.id, consent: flag === "1", updated_at: new Date().toISOString() })
       .then(({ error }) => { if (!error) { try { window.localStorage.removeItem("grove_marketing_consent"); } catch (e) {} } });
   }, [auth.user && auth.user.id]);
+  const [reminderPrompt, setReminderPrompt] = useState(false);
   const [signupGate, setSignupGate] = useState(null); // null | 'habits' | 'pricing'
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -3625,9 +3654,16 @@ function GroveAppMain() {
       } else {
         setNegative(list => [...list, { id: "n" + Date.now(), name, target: 4, history: new Array(HISTORY_LEN).fill(0) }]);
       }
+      // iPhone app: after the second habit, offer the daily reminder once. (No sign-up pop-up in the app.)
+      try {
+        if (IS_STORE_APP && positive.length + negative.length + 1 >= 2 && window.localStorage.getItem("grove_reminder_prompted") !== "1") {
+          window.localStorage.setItem("grove_reminder_prompted", "1");
+          if (window.localStorage.getItem("grove_reminder_on") !== "1") setTimeout(() => setReminderPrompt(true), 600);
+        }
+      } catch (err) {}
       // After their first couple of habits, take people to sign-up once (never nag again if they say "maybe later").
       try {
-        if (!(REQUIRE_EMAIL_ON_WEB && !IS_STORE_APP) && !auth.user && positive.length + negative.length + 1 >= 2 && window.localStorage.getItem("grove_signup_prompted") !== "1") {
+        if (!IS_STORE_APP && !(REQUIRE_EMAIL_ON_WEB && !IS_STORE_APP) && !auth.user && positive.length + negative.length + 1 >= 2 && window.localStorage.getItem("grove_signup_prompted") !== "1") {
           window.localStorage.setItem("grove_signup_prompted", "1");
           setTimeout(() => setSignupGate("habits"), 400);
         }
@@ -4022,6 +4058,7 @@ function GroveAppMain() {
       {REQUIRE_EMAIL_ON_WEB && !IS_STORE_APP && !auth.loading && !auth.user && positive.length + negative.length >= GATE_AFTER_HABITS && (
         <SignupWall signInWithEmail={actions.signInWithEmail} signOut={actions.signOut} />
       )}
+      {reminderPrompt && IS_STORE_APP && <ReminderPrompt onClose={() => setReminderPrompt(false)} />}
       {signupGate && !auth.user && !(REQUIRE_EMAIL_ON_WEB && !IS_STORE_APP && positive.length + negative.length >= GATE_AFTER_HABITS) && (
         <SignupGate reason={signupGate} onClose={() => setSignupGate(null)} authUser={auth.user} signInWithEmail={actions.signInWithEmail} signOut={actions.signOut} />
       )}
