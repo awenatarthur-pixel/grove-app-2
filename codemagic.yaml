@@ -8,9 +8,8 @@ workflows:
     environment:
       groups:
         - grove_env
-      node: 20
+      node: 22
       xcode: latest
-      cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: app.grovehabits.grove
@@ -20,8 +19,8 @@ workflows:
     scripts:
       - name: Install website packages
         script: npm install
-      - name: Install Capacitor (iPhone wrapper)
-        script: npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/local-notifications@7 @capacitor/assets
+      - name: Install Capacitor 8 (iPhone wrapper)
+        script: npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/ios@8 @capacitor/local-notifications@8 @capacitor/assets
       - name: Build the website
         script: npm run build
       - name: Create the iPhone project
@@ -44,23 +43,14 @@ workflows:
           print("injected" if s2 != s else "NOT INJECTED")
           open(p, "w", encoding="utf-8").write(s2)
           PY
-      - name: Raise minimum iPhone version to 15
+      - name: Show iPhone settings file (for checking)
         script: |
-          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
+          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest" ios/App/App/Info.plist || echo "NO SCENE MANIFEST"
+          /usr/libexec/PlistBuddy -c "Print :IPHONEOS_DEPLOYMENT_TARGET" ios/App/App/Info.plist || true
+          grep -m3 IPHONEOS_DEPLOYMENT_TARGET ios/App/App.xcodeproj/project.pbxproj || true
+          ls ios/App ios/App/App
       - name: Skip Apple's encryption question
         script: /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist
-      - name: Add iPhone scene setup (needed for iOS 27)
-        script: |
-          PL=ios/App/App/Info.plist
-          PB=/usr/libexec/PlistBuddy
-          $PB -c "Add :UIApplicationSceneManifest dict" $PL
-          $PB -c "Add :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes bool false" $PL
-          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations dict" $PL
-          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" $PL
-          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" $PL
-          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default Configuration" $PL
-          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" $PL
-          $PB -c "Print :UIApplicationSceneManifest" $PL
       - name: Set up signing
         script: xcode-project use-profiles
       - name: Set build number
@@ -68,7 +58,7 @@ workflows:
           NUM=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0) + 1))
           cd ios/App && agvtool new-version -all $NUM
       - name: Build the app file
-        script: xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App" --disable-xcpretty
+        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App" --disable-xcpretty
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
