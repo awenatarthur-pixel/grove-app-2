@@ -33,6 +33,17 @@ workflows:
           npx capacitor-assets generate --ios
       - name: Copy website into iPhone project
         script: npx cap sync ios
+      - name: Add on-screen debug messages (temporary)
+        script: |
+          python3 - <<'PY'
+          import re
+          p = "ios/App/App/public/index.html"
+          s = open(p, encoding="utf-8").read()
+          snippet = '<script>(function(){var n=0;function box(t,bad){var d=document.createElement("div");d.style.cssText="position:fixed;left:0;right:0;top:"+(40+n*70)+"px;z-index:2147483647;padding:6px 12px;font:13px monospace;white-space:pre-wrap;word-break:break-word;background:"+(bad?"#fff":"#1f6b3f")+";color:"+(bad?"#c00":"#fff");n++;d.textContent=t;(document.body||document.documentElement).appendChild(d);}window.addEventListener("error",function(e){box("ERROR: "+(e.message||(e.target&&(e.target.src||e.target.href))||"unknown"),true);},true);window.addEventListener("unhandledrejection",function(e){box("PROMISE ERROR: "+(e.reason&&(e.reason.message||e.reason)),true);});document.addEventListener("DOMContentLoaded",function(){box("Step 1 OK: page loaded",false);});setTimeout(function(){var r=document.getElementById("root");var ok=!!(r&&r.children.length);box(ok?"Step 2 OK: Grove started":"Step 2 FAILED: Grove did not start",!ok);},4000);})();</script>'
+          s2 = re.sub(r"<head[^>]*>", lambda m: m.group(0) + snippet, s, count=1)
+          print("injected" if s2 != s else "NOT INJECTED")
+          open(p, "w", encoding="utf-8").write(s2)
+          PY
       - name: Raise minimum iPhone version to 15
         script: |
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
