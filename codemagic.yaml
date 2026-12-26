@@ -14,7 +14,7 @@ workflows:
         bundle_identifier: app.grovehabits.grove
       vars:
         BUNDLE_ID: app.grovehabits.grove
-        APP_STORE_APPLE_ID: 0000000000
+        APP_STORE_APPLE_ID: 6851843516
     scripts:
       - name: Install website packages
         script: npm install
@@ -36,6 +36,18 @@ workflows:
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
       - name: Skip Apple's encryption question
         script: /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist
+      - name: Add iPhone scene setup (needed for iOS 27)
+        script: |
+          PL=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Add :UIApplicationSceneManifest dict" $PL
+          $PB -c "Add :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes bool false" $PL
+          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations dict" $PL
+          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" $PL
+          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" $PL
+          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default Configuration" $PL
+          $PB -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" $PL
+          $PB -c "Print :UIApplicationSceneManifest" $PL
       - name: Set up signing
         script: xcode-project use-profiles
       - name: Set build number
