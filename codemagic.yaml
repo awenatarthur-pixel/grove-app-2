@@ -4,7 +4,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: Grove API key        # must match the name you give the key in Codemagic
+      app_store_connect: Grove api key
     environment:
       node: 20
       xcode: latest
@@ -14,10 +14,7 @@ workflows:
         bundle_identifier: app.grovehabits.grove
       vars:
         BUNDLE_ID: app.grovehabits.grove
-        APP_STORE_APPLE_ID: 0000000000        # CHANGE: the number under App Store Connect > App Information > Apple ID
-        # Also add these two in Codemagic > Environment variables (same values as in Vercel):
-        #   VITE_SUPABASE_URL
-        #   VITE_SUPABASE_ANON_KEY
+        APP_STORE_APPLE_ID: 0000000000
     scripts:
       - name: Install website packages
         script: npm install
@@ -28,7 +25,10 @@ workflows:
       - name: Create the iPhone project
         script: npx cap add ios
       - name: Make app icons
-        script: npx capacitor-assets generate --ios
+        script: |
+          mkdir -p assets
+          cp icon-only.png assets/icon-only.png
+          npx capacitor-assets generate --ios
       - name: Copy website into iPhone project
         script: npx cap sync ios
       - name: Skip Apple's encryption question
