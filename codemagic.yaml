@@ -40,7 +40,7 @@ workflows:
           NUM=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0) + 1))
           cd ios/App && agvtool new-version -all $NUM
       - name: Build the app file
-        script: xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App"
+        script: xcode-project build-ipa --workspace "ios/App/App.xcworkspace" --scheme "App" --disable-xcpretty
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
