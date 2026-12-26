@@ -31,6 +31,9 @@ workflows:
           npx capacitor-assets generate --ios
       - name: Copy website into iPhone project
         script: npx cap sync ios
+      - name: Raise minimum iPhone version to 15
+        script: |
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
       - name: Skip Apple's encryption question
         script: /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist
       - name: Set up signing
