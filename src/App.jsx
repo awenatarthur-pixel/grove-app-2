@@ -2634,7 +2634,7 @@ function PlansPage({ state, actions }) {
     }
   };
 
-  if (!state.authUser) {
+  if (!state.authUser && !IS_STORE_APP) {
     return (
       <div style={{ paddingBottom: 100 }}>
         <TopBar title="Plans" right={null} />
@@ -2664,7 +2664,6 @@ function PlansPage({ state, actions }) {
       <div style={{ paddingBottom: 100 }}>
         <TopBar title="Plans" right={null} />
         <div style={{ padding: "0 20px" }}>
-          <AuthPanel user={state.authUser} signInWithEmail={actions.signInWithEmail} signOut={actions.signOut} />
           <div style={{ background: "var(--parchment-50)", borderRadius: 18, padding: "18px 16px", boxShadow: "var(--shadow-card)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <Crown size={18} color="var(--gold-600)" />
@@ -2673,6 +2672,11 @@ function PlansPage({ state, actions }) {
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, lineHeight: 1.5, color: "var(--bark-900)", margin: 0 }}>
               {state.pro ? "You're on Grove Pro. Thank you! Manage your subscription in your Apple ID settings." : "Grove Pro will be available here soon, purchased securely through the App Store."}
             </p>
+            {!state.pro && (
+              <ul style={{ margin: "12px 0 0", paddingLeft: 18, fontFamily: "'Manrope', sans-serif", fontSize: 13, lineHeight: 1.7, color: "var(--bark-700)" }}>
+                <li>Unlimited habits</li><li>2× points</li><li>Rainbow skins and more</li>
+              </ul>
+            )}
           </div>
         </div>
         <AccountLegalCard authUser={state.authUser} hasStripeCustomer={false} />
